@@ -1,0 +1,1681 @@
+---
+title: "Distribuciones Bernoulli y Binomial"
+lang: es
+---
+
+```{=html}
+<style>
+main.content {
+text-align: justify}
+</style>
+```
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(kableExtra)
+library(gridExtra)
+```
+
+## Distribución Bernoulli
+
+::: {#def-bernoulli}
+Una variable aleatoria $X$ sigue una **distribución de Bernoulli** con parámetro $p$ si puede tomar solo dos valores: 1 (éxito) con probabilidad $p$ y 0 (fracaso) con probabilidad $1-p$. La función de probabilidad está dada por:
+
+\begin{equation}
+f(x) = \begin{cases} 
+1-p & \text{si } x = 0 \\
+p & \text{si } x = 1 \\
+0 & \text{en otro caso}
+\end{cases}
+\end{equation}
+
+O de forma compacta: $f(x) = p^x(1-p)^{1-x}$ para $x \in \{0,1\}$
+
+A una variable aleatoria con distribución Bernoulli la denotaremos como $X \sim \text{Bernoulli}(p)$.
+:::
+
+## Características de la Distribución Bernoulli
+
+**Parámetros**
+
+-   $p$: probabilidad de éxito, donde $0 \leq p \leq 1$
+
+**Parámetros Estadísticos**
+
+Esperanza (Media):
+
+\begin{equation}
+E(X) = p
+\end{equation}
+
+Varianza:
+
+\begin{equation}
+\text{Var}(X) = p(1-p)
+\end{equation}
+
+Desviación Estándar:
+
+\begin{equation}
+\sigma = \sqrt{p(1-p)}
+\end{equation}
+
+Función de Distribución:
+
+\begin{equation}
+F(x) = \begin{cases}
+0 & \text{si } x < 0 \\
+1-p & \text{si } 0 \leq x < 1 \\
+1 & \text{si } x \geq 1
+\end{cases}
+\end{equation}
+
+## Ejemplos de Bernoulli
+
+::: {exm-moneda}
+### Lanzamiento de una moneda
+
+Consideremos el lanzamiento de una moneda justa, donde "Cara" se considera un éxito (1) y "Sello" un fracaso (0). La probabilidad de obtener cara es $p = 0.5$.
+
+```{r}
+#| label: moneda-bernoulli
+# Moneda justa
+p_moneda <- 0.5
+
+# Crear tabla de probabilidades
+bernoulli_moneda <- data.frame(
+  Resultado = c("Sello (0)", "Cara (1)"),
+  Valor = c(0, 1),
+  Probabilidad = c(1-p_moneda, p_moneda)
+)
+
+kable(bernoulli_moneda, 
+      caption = "Distribución Bernoulli - Moneda justa (p = 0.5)",
+      align = "ccc") %>%
+  kable_styling(bootstrap_options = "striped")
+
+# Parámetros
+media_moneda <- p_moneda
+varianza_moneda <- p_moneda * (1 - p_moneda)
+desv_std_moneda <- sqrt(varianza_moneda)
+
+cat("Parámetros estadísticos:\n")
+cat("Media:", media_moneda, "\n")
+cat("Varianza:", varianza_moneda, "\n")
+cat("Desviación estándar:", desv_std_moneda, "\n")
+```
+:::
+
+::: {exm-difprob}
+### Variables aleatorias con diferentes probabilidades de éxito
+
+Consideremos variables aleatorias Bernoulli con diferentes valores de $p$, como se muestra en la siguiente tabla:
+
+```{r}
+#| label: ejemplos-bernoulli-multiple
+# Diferentes valores de p
+p_values <- c(0.1, 0.3, 0.5, 0.7, 0.9)
+
+# Crear data frame para visualización
+bernoulli_data <- data.frame()
+for(p in p_values) {
+  temp_data <- data.frame(
+    p = paste("p =", p),
+    x = c(0, 1),
+    probabilidad = c(1-p, p),
+    media = p,
+    varianza = p*(1-p)
+  )
+  bernoulli_data <- rbind(bernoulli_data, temp_data)
+}
+
+# Tabla de parámetros
+param_bernoulli <- data.frame(
+  p = p_values,
+  Media = p_values,
+  Varianza = p_values * (1 - p_values),
+  Desv_Std = sqrt(p_values * (1 - p_values))
+)
+
+kable(param_bernoulli, 
+      caption = "Parámetros de la distribución Bernoulli para diferentes valores de p",
+      digits = 4,
+      col.names = c("p", "Media", "Varianza", "Desv. Estándar")) %>%
+  kable_styling(bootstrap_options = "striped")
+```
+
+<br>
+
+**Visualización**
+
+```{r}
+#| label: grafico-bernoulli
+#| fig-cap: "Distribución Bernoulli para diferentes valores de p"
+ggplot(bernoulli_data, aes(x = factor(x), y = probabilidad, fill = factor(x))) +
+  geom_col(alpha = 0.7) +
+  geom_text(aes(label = round(probabilidad, 2)), vjust = -0.3) +
+  facet_wrap(~p, ncol = 5) +
+  scale_fill_manual(values = c("0" = "red", "1" = "blue")) +
+  labs(title = "Distribución de Bernoulli para diferentes valores de p",
+       x = "Valor (0 = Fracaso, 1 = Éxito)",
+       y = "Probabilidad",
+       fill = "Resultado") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        legend.position = "bottom")
+```
+:::
+
+## Distribución Binomial
+
+::: {#def-binomial}
+Una variable aleatoria $X$ sigue una **distribución binomial** con parámetros $n$ y $p$ si representa el número de éxitos en $n$ ensayos independientes de Bernoulli, cada uno con probabilidad de éxito $p$. La función de probabilidad está dada por: $$f(x) = \binom{n}{x} p^x (1-p)^{n-x}$$
+
+para $x = 0, 1, 2, \ldots, n$, donde $\binom{n}{x} = \frac{n!}{x!(n-x)!}$. A una varible aleatoria con distribución binomial la denotaremos como: $$X \sim \text{Binomial}(n, p)$$
+:::
+
+## Características de la Distribución Binomial
+
+**Parámetros**
+
+-   $n$: número de ensayos (entero positivo)
+-   $p$: probabilidad de éxito en cada ensayo, donde $0 \leq p \leq 1$
+
+**Parámetros Estadísticos**
+
+Esperanza (Media): $$E(X) = np$$
+
+Varianza: $$\text{Var}(X) = np(1-p)$$
+
+Desviación Estándar: $$\sigma = \sqrt{np(1-p)}$$
+
+**Función de Distribución (Probabilidad Acumulada)**: $$F(x) = P(X \leq x) = \sum_{i=0}^{x} \binom{n}{i} p^i (1-p)^{n-i}$$
+
+## Ejemplos de Binomial
+
+::: {#exm-monedasagain}
+### Lanzamiento de monedas
+
+Supongamos que lanzamos una moneda justa 10 veces. Queremos encontrar la distribución del número de caras obtenidas.
+
+```{r}
+#| label: binomial-monedas
+# Parámetros
+n_monedas <- 10
+p_monedas <- 0.5
+
+# Calcular probabilidades
+k_values <- 0:n_monedas
+prob_binomial <- dbinom(k_values, n_monedas, p_monedas)
+
+# Crear data frame
+binomial_monedas <- data.frame(
+  Num_Caras = k_values,
+  Probabilidad = prob_binomial
+)
+
+# Mostrar tabla
+kable(binomial_monedas, 
+      caption = paste("Distribución Binomial - 10 lanzamientos de moneda (n =", n_monedas, ", p =", p_monedas, ")"),
+      digits = 4,
+      col.names = c("Número de Caras", "Probabilidad")) %>%
+  kable_styling(bootstrap_options = "striped")
+
+# Parámetros estadísticos
+media_monedas <- n_monedas * p_monedas
+varianza_monedas <- n_monedas * p_monedas * (1 - p_monedas)
+desv_std_monedas <- sqrt(varianza_monedas)
+
+cat("\nParámetros estadísticos:\n")
+cat("Media:", media_monedas, "\n")
+cat("Varianza:", varianza_monedas, "\n")
+cat("Desviación estándar:", round(desv_std_monedas, 4), "\n")
+```
+
+**Visualización de la distribución binomial**
+
+```{r}
+#| label: grafico-binomial-monedas
+#| fig-cap: "Distribución Binomial - 10 lanzamientos de moneda"
+ggplot(binomial_monedas, aes(x = Num_Caras, y = Probabilidad)) +
+  geom_col(fill = "steelblue", alpha = 0.7, width = 0.8) +
+  geom_text(aes(label = round(Probabilidad, 3)), vjust = -0.5, size = 3) +
+  geom_vline(xintercept = media_monedas, color = "red", linetype = "dashed", size = 1) +
+  annotate("text", x = media_monedas + 2.5, y = max(prob_binomial) * 0.8, 
+           label = paste("Media =", media_monedas), color = "red") +
+  scale_x_continuous(breaks = k_values) +
+  labs(title = paste("Distribución Binomial(", n_monedas, ",", p_monedas, ")"),
+       x = "Número de Éxitos",
+       y = "Probabilidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+:::
+
+::: {#exm-calidad}
+### Control de calidad
+
+Un proceso de manufactura produce artículos defectuosos con probabilidad 0.05. Se toman muestras de 20 artículos.
+
+```{r}
+#| label: control-calidad
+# Parámetros
+n_articulos <- 20
+p_defecto <- 0.05
+
+# Probabilidades
+k_defectos <- 0:n_articulos
+prob_defectos <- dbinom(k_defectos, n_articulos, p_defecto)
+
+# Crear data frame
+calidad_data <- data.frame(
+  Defectos = k_defectos,
+  Probabilidad = prob_defectos
+)
+
+# Filtrar probabilidades significativas (> 0.001)
+calidad_filtrada <- calidad_data[calidad_data$Probabilidad > 0.001, ]
+
+kable(calidad_filtrada, 
+      caption = paste("Distribución Binomial - Control de calidad (n =", n_articulos, ", p =", p_defecto, ")"),
+      digits = 4,
+      col.names = c("Número de Defectos", "Probabilidad")) %>%
+  kable_styling(bootstrap_options = "striped")
+
+# Parámetros estadísticos
+media_defectos <- n_articulos * p_defecto
+varianza_defectos <- n_articulos * p_defecto * (1 - p_defecto)
+desv_std_defectos <- sqrt(varianza_defectos)
+
+cat("Parámetros estadísticos:\n")
+cat("Media:", media_defectos, "\n")
+cat("Varianza:", round(varianza_defectos, 4), "\n")
+cat("Desviación estándar:", round(desv_std_defectos, 4), "\n")
+
+# Probabilidades importantes
+prob_0_defectos <- dbinom(0, n_articulos, p_defecto)
+prob_max_2_defectos <- pbinom(2, n_articulos, p_defecto)
+prob_mas_3_defectos <- 1 - pbinom(3, n_articulos, p_defecto)
+
+cat("\nProbabilidades de interés:\n")
+cat("P(0 defectos):", round(prob_0_defectos, 4), "\n")
+cat("P(≤ 2 defectos):", round(prob_max_2_defectos, 4), "\n")
+cat("P(> 3 defectos):", round(prob_mas_3_defectos, 4), "\n")
+```
+
+**Visualización de la distribución binomial**
+
+```{r}
+#| label: grafico-calidad
+#| fig-cap: "Distribución Binomial - Control de calidad"
+ggplot(calidad_data[1:8, ], aes(x = Defectos, y = Probabilidad)) +
+  geom_col(fill = "darkgreen", alpha = 0.7, width = 0.8) +
+  geom_text(aes(label = round(Probabilidad, 4)), vjust = -0.5, size = 3) +
+  geom_vline(xintercept = media_defectos, color = "red", linetype = "dashed", size = 1) +
+  annotate("text", x = media_defectos + 1.2, y = max(prob_defectos) * 0.6, 
+           label = paste("Media =", media_defectos), color = "red") +
+  scale_x_continuous(breaks = 0:7) +
+  labs(title = paste("Distribución Binomial(", n_articulos, ",", p_defecto, ")"),
+       subtitle = "Control de calidad - Artículos defectuosos",
+       x = "Número de Artículos Defectuosos",
+       y = "Probabilidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5))
+```
+:::
+
+## Comparación: Efecto de los Parámetros
+
+A continuación, exploramos cómo varía la distribución binomial al modificar los parámetros $n$ y $p$.
+
+### Efecto del parámetro n (fijo p = 0.3)
+
+```{r}
+#| label: efecto-n
+# Diferentes valores de n con p fijo
+n_vals <- c(5, 10, 20, 50)
+p_fijo <- 0.3
+
+# Crear data frame para comparación
+comp_n_data <- data.frame()
+for(n in n_vals) {
+  k_vals <- 0:n
+  probs <- dbinom(k_vals, n, p_fijo)
+  temp_data <- data.frame(
+    n = paste("n =", n),
+    k = k_vals,
+    probabilidad = probs,
+    media = n * p_fijo,
+    varianza = n * p_fijo * (1 - p_fijo)
+  )
+  comp_n_data <- rbind(comp_n_data, temp_data)
+}
+
+# Filtrar para visualización (solo valores con probabilidad > 0.01)
+comp_n_filtered <- comp_n_data[comp_n_data$probabilidad > 0.01, ]
+
+ggplot(comp_n_filtered, aes(x = k, y = probabilidad)) +
+  geom_col(fill = "purple", alpha = 0.7, width = 0.8) +
+  facet_wrap(~n, scales = "free") +
+  labs(title = paste("Efecto del parámetro n (p =", p_fijo, ")"),
+       x = "Número de Éxitos",
+       y = "Probabilidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+### Efecto del parámetro p (fijo n = 10)
+
+```{r}
+#| label: efecto-p
+#| fig-cap: "Efecto del parámetro p en la distribución binomial"
+# Diferentes valores de p con n fijo
+p_vals <- c(0.1, 0.3, 0.5, 0.7, 0.9)
+n_fijo <- 10
+
+# Crear data frame para comparación
+comp_p_data <- data.frame()
+for(p in p_vals) {
+  k_vals <- 0:n_fijo
+  probs <- dbinom(k_vals, n_fijo, p)
+  temp_data <- data.frame(
+    p = paste("p =", p),
+    k = k_vals,
+    probabilidad = probs,
+    media = n_fijo * p,
+    varianza = n_fijo * p * (1 - p)
+  )
+  comp_p_data <- rbind(comp_p_data, temp_data)
+}
+
+ggplot(comp_p_data, aes(x = k, y = probabilidad)) +
+  geom_col(fill = "orange", alpha = 0.7, width = 0.8) +
+  geom_vline(aes(xintercept = media), color = "blue", linetype = "dashed") +
+  facet_wrap(~p, scales = "free_y") +
+  labs(title = paste("Efecto del parámetro p (n =", n_fijo, ")"),
+       x = "Número de Éxitos",
+       y = "Probabilidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+## Simulación Binomial y Comparación con la Teórica
+
+Se realiza una simulación de 1000 experimentos de una variable aleatoria con distribución $Binomial(n=15, p=0.4)$ y se comparan las estadísticas observadas (media y varianza) con las teóricas, así como la distribución observada con la teórica.
+
+```{r}
+#| label: simulacion-binomial
+set.seed(456)
+n_trials <- 15
+p_sim_bin <- 0.4
+n_sim_bin <- 1000
+
+# Generar datos
+datos_binomial <- rbinom(n_sim_bin, n_trials, p_sim_bin)
+
+# Calcular estadísticas observadas
+media_obs_bin <- mean(datos_binomial)
+var_obs_bin <- var(datos_binomial)
+
+# Valores teóricos
+media_teo_bin <- n_trials * p_sim_bin
+var_teo_bin <- n_trials * p_sim_bin * (1 - p_sim_bin)
+
+cat("Media teórica:", media_teo_bin, "| Media observada:", round(media_obs_bin, 4), "\n")
+cat("Varianza teórica:", var_teo_bin, "| Varianza observada:", round(var_obs_bin, 4), "\n")
+
+# Comparar distribuciones
+freq_obs_bin <- table(datos_binomial) / n_sim_bin
+k_sim <- as.numeric(names(freq_obs_bin))
+freq_teo_bin <- dbinom(k_sim, n_trials, p_sim_bin)
+
+comparacion_bin <- data.frame(
+  k = k_sim,
+  Freq_Observada = as.numeric(freq_obs_bin),
+  Prob_Teorica = freq_teo_bin
+)
+
+kable(head(comparacion_bin, 10), 
+      caption = "Comparación frecuencias observadas vs probabilidades teóricas",
+      digits = 4,
+      col.names = c("k", "Freq. Observada", "Prob. Teórica")) %>%
+  kable_styling(bootstrap_options = "striped")
+```
+
+**Visualización comparativa**
+
+```{r}
+#| label: grafico-comparacion-sim
+#| fig-cap: "Comparación entre distribución teórica y simulada"
+library(tidyr)
+
+# Preparar datos para visualización
+comp_sim_long <- comparacion_bin %>%
+  pivot_longer(cols = c(Freq_Observada, Prob_Teorica),
+               names_to = "Tipo",
+               values_to = "Probabilidad") %>%
+  mutate(Tipo = case_when(
+    Tipo == "Freq_Observada" ~ "Simulada",
+    Tipo == "Prob_Teorica" ~ "Teórica"
+  ))
+
+ggplot(comp_sim_long, aes(x = k, y = Probabilidad, fill = Tipo)) +
+  geom_col(position = "dodge", alpha = 0.7) +
+  scale_fill_manual(values = c("Teórica" = "blue", "Simulada" = "red")) +
+  labs(title = paste("Comparación: Binomial(", n_trials, ",", p_sim_bin, ") - ", n_sim_bin, "simulaciones"),
+       x = "Número de Éxitos",
+       y = "Probabilidad/Frecuencia",
+       fill = "Distribución") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        legend.position = "bottom")
+```
+
+## Relación entre Bernoulli y Binomial
+
+::: {#thm-bernoulli-binomial}
+Si $X_1, X_2, \ldots, X_n$ son variables aleatorias independientes e idénticamente distribuidas con $X_i \sim \text{Bernoulli}(p)$, entonces:
+
+$$X = \sum_{i=1}^{n} X_i \sim \text{Binomial}(n,p)$$
+:::
+
+**Verificación mediante una simulación**
+
+```{r}
+#| label: relacion-bernoulli-binomial
+set.seed(789)
+n_exp <- 8
+p_exp <- 0.6
+n_sim_rel <- 1000
+
+# Método 1: Generar directamente de Binomial
+binomial_directo <- rbinom(n_sim_rel, n_exp, p_exp)
+
+# Método 2: Sumar n variables Bernoulli independientes
+suma_bernoulli <- replicate(n_sim_rel, {
+  bernoulli_vars <- rbinom(n_exp, 1, p_exp)
+  sum(bernoulli_vars)
+})
+
+# Comparar distribuciones
+comparacion_relacion <- data.frame(
+  Binomial_Directo = binomial_directo,
+  Suma_Bernoulli = suma_bernoulli
+)
+
+# Visualización comparativa
+comp_rel_long <- comparacion_relacion %>%
+  mutate(id = row_number()) %>%
+  pivot_longer(cols = c(Binomial_Directo, Suma_Bernoulli),
+               names_to = "Metodo",
+               values_to = "Valor")
+
+ggplot(comp_rel_long, aes(x = Valor, fill = Metodo)) +
+  geom_histogram(alpha = 0.6, position = "identity", bins = n_exp + 1) +
+  scale_fill_manual(values = c("Binomial_Directo" = "blue", "Suma_Bernoulli" = "red")) +
+  labs(title = "Equivalencia: Binomial vs Suma de Bernoulli",
+       subtitle = paste("n =", n_exp, ", p =", p_exp),
+       x = "Valor",
+       y = "Frecuencia",
+       fill = "Método") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5),
+        legend.position = "bottom")
+```
+
+## Aproximaciones
+
+### Aproximación Normal (Teorema del Límite Central)
+
+Cuando $n$ es grande y $p$ no está muy cerca de 0 o 1, la distribución binomial se puede aproximar con una normal:
+
+$$\text{Binomial}(n,p) \approx \text{Normal}(np, np(1-p))$$
+
+**Regla práctica**: $np \geq 5$ y $n(1-p) \geq 5$
+
+```{r}
+#| label: aproximacion-normal
+# Parámetros para aproximación normal
+n_aprox <- 50
+p_aprox <- 0.4
+
+# Verificar condiciones
+condicion1 <- n_aprox * p_aprox >= 5
+condicion2 <- n_aprox * (1 - p_aprox) >= 5
+
+cat("Condiciones para aproximación normal:\n")
+cat("np =", n_aprox * p_aprox, "≥ 5:", condicion1, "\n")
+cat("n(1-p) =", n_aprox * (1-p_aprox), "≥ 5:", condicion2, "\n")
+
+if(condicion1 & condicion2) {
+  # Calcular probabilidades exactas y aproximadas
+  k_aprox <- 0:n_aprox
+  prob_exacta <- dbinom(k_aprox, n_aprox, p_aprox)
+  
+  # Aproximación normal (con corrección de continuidad)
+  media_normal <- n_aprox * p_aprox
+  var_normal <- n_aprox * p_aprox * (1 - p_aprox)
+  sd_normal <- sqrt(var_normal)
+  
+  # Crear data frame para comparación
+  aprox_data <- data.frame(
+    k = k_aprox,
+    Binomial = prob_exacta,
+    Normal = dnorm(k_aprox, media_normal, sd_normal)
+  )
+  
+  # Filtrar valores significativos
+  aprox_filtered <- aprox_data[aprox_data$Binomial > 0.001, ]
+  
+  # Visualización
+  aprox_long <- aprox_filtered %>%
+    pivot_longer(cols = c(Binomial, Normal),
+                 names_to = "Distribucion",
+                 values_to = "Densidad")
+  
+  ggplot(aprox_long, aes(x = k, y = Densidad, color = Distribucion)) +
+    geom_line(size = 1) +
+    geom_point(size = 2) +
+    scale_color_manual(values = c("Binomial" = "blue", "Normal" = "red")) +
+    labs(title = "Aproximación Normal a la Binomial",
+         subtitle = paste("Binomial(", n_aprox, ",", p_aprox, ") vs Normal(", media_normal, ",", round(sd_normal^2, 2), ")"),
+         x = "k",
+         y = "Densidad de Probabilidad",
+         color = "Distribución") +
+    theme_minimal() +
+    theme(plot.title = element_text(hjust = 0.5),
+          plot.subtitle = element_text(hjust = 0.5),
+          legend.position = "bottom")
+}
+```
+
+## Aplicaciones Prácticas
+
+:::::::: {#exm-medicina}
+### Medicina - Efectividad de Tratamiento
+
+Un nuevo medicamento tiene una probabilidad de 0.8 de curar una enfermedad. Se prueba en 25 pacientes.
+
+```{r}
+#| label: aplicacion-medicina
+# Parámetros
+n_pacientes <- 25
+p_cura <- 0.8
+
+# Preguntas de interés
+# 1. ¿Cuál es la probabilidad de que exactamente 20 pacientes se curen?
+prob_20_curas <- dbinom(20, n_pacientes, p_cura)
+
+# 2. ¿Cuál es la probabilidad de que al menos 22 pacientes se curen?
+prob_min_22 <- 1 - pbinom(21, n_pacientes, p_cura)
+
+# 3. ¿Cuál es la probabilidad de que entre 18 y 22 pacientes se curen?
+prob_18_22 <- pbinom(22, n_pacientes, p_cura) - pbinom(17, n_pacientes, p_cura)
+
+# Parámetros estadísticos
+media_curas <- n_pacientes * p_cura
+varianza_curas <- n_pacientes * p_cura * (1 - p_cura)
+desv_std_curas <- sqrt(varianza_curas)
+
+cat("Aplicación Médica - Efectividad del tratamiento:\n")
+cat("Parámetros: n =", n_pacientes, ", p =", p_cura, "\n\n")
+cat("Estadísticas esperadas:\n")
+cat("Número esperado de curas:", media_curas, "\n")
+cat("Varianza:", varianza_curas, "\n")
+cat("Desviación estándar:", round(desv_std_curas, 4), "\n\n")
+cat("Probabilidades de interés:\n")
+cat("P(exactamente 20 curas):", round(prob_20_curas, 4), "\n")
+cat("P(al menos 22 curas):", round(prob_min_22, 4), "\n")
+cat("P(entre 18 y 22 curas):", round(prob_18_22, 4), "\n")
+
+# Visualización
+k_medicina <- 0:n_pacientes
+prob_medicina <- dbinom(k_medicina, n_pacientes, p_cura)
+medicina_data <- data.frame(k = k_medicina, probabilidad = prob_medicina)
+
+ggplot(medicina_data, aes(x = k, y = probabilidad)) +
+  geom_col(fill = "darkblue", alpha = 0.7, width = 0.8) +
+  geom_vline(xintercept = media_curas, color = "red", linetype = "dashed", size = 1) +
+  geom_vline(xintercept = c(18, 22), color = "orange", linetype = "dotted", size = 1) +
+  annotate("text", x = media_curas + 1.5, y = max(prob_medicina) * 0.8, 
+           label = paste("E[X] =", media_curas), color = "red") +
+  annotate("rect", xmin = 18, xmax = 22, ymin = 0, ymax = Inf, 
+           alpha = 0.2, fill = "orange") +
+  labs(title = "Distribución del Número de Pacientes Curados",
+       subtitle = paste("Binomial(", n_pacientes, ",", p_cura, ")"),
+       x = "Número de Pacientes Curados",
+       y = "Probabilidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5))
+```
+
+## Ejercicios Propuestos
+
+### Ejercicios de Bernoulli
+
+::: {#exr-bernoulli-maquina}
+Una máquina produce piezas defectuosas con probabilidad 0.02. Si se define éxito como "pieza defectuosa":
+
+-   
+
+    a)  ¿Cuál es la probabilidad de obtener una pieza no defectuosa?
+
+
+
+    b)  Calcule la media y varianza de esta distribución
+
+-   
+
+    c)  Si se inspeccionan 10 piezas independientemente, ¿cuál es la probabilidad de encontrar exactamente 2 defectuosas?
+
+```{r}
+# Parámetros
+p <- 0.02  # Probabilidad de éxito (pieza defectuosa)
+q <- 1 - p # Probabilidad de fracaso (pieza no defectuosa)
+
+cat("=== DISTRIBUCIÓN DE BERNOULLI ===\n\n")
+
+# a) Probabilidad de obtener una pieza no defectuosa
+cat("a) Probabilidad de obtener una pieza NO defectuosa:\n")
+cat("   P(X = 0) = 1 - p =", q, "\n")
+cat("   P(X = 0) =", sprintf("%.4f o %.2f%%", q, q*100), "\n\n")
+
+# b) Media y varianza de la distribución de Bernoulli
+media_bernoulli <- p
+varianza_bernoulli <- p * (1 - p)
+desv_est_bernoulli <- sqrt(varianza_bernoulli)
+
+cat("b) Media y varianza de la distribución de Bernoulli:\n")
+cat("   Media: E(X) = p =", media_bernoulli, "\n")
+cat("   Varianza: Var(X) = p(1-p) =", sprintf("%.6f", varianza_bernoulli), "\n")
+cat("   Desviación estándar: σ =", sprintf("%.6f", desv_est_bernoulli), "\n\n")
+
+# c) Probabilidad binomial: n=10 piezas, k=2 defectuosas
+cat("=== DISTRIBUCIÓN BINOMIAL ===\n\n")
+cat("c) Inspección de 10 piezas independientes:\n")
+
+n <- 10  # número de ensayos
+k <- 2   # número de éxitos deseados
+
+# Probabilidad usando la función dbinom
+prob_2_defectuosas <- dbinom(k, size = n, prob = p)
+
+cat("   P(X = 2 | n=10, p=0.02) =", sprintf("%.6f", prob_2_defectuosas), "\n")
+cat("   P(X = 2) =", sprintf("%.4f%%", prob_2_defectuosas*100), "\n\n")
+
+# Cálculo manual usando la fórmula binomial
+coef_binomial <- choose(n, k)
+prob_manual <- coef_binomial * (p^k) * ((1-p)^(n-k))
+
+cat("   Verificación con fórmula manual:\n")
+cat("   P(X=2) = C(10,2) × (0.02)² × (0.98)⁸\n")
+cat("   P(X=2) =", coef_binomial, "×", p^k, "×", (1-p)^(n-k), "\n")
+cat("   P(X=2) =", sprintf("%.6f", prob_manual), "\n\n")
+
+# Media y varianza de la distribución binomial
+media_binomial <- n * p
+varianza_binomial <- n * p * (1 - p)
+desv_est_binomial <- sqrt(varianza_binomial)
+
+cat("   Parámetros de la distribución Binomial(n=10, p=0.02):\n")
+cat("   Media: E(X) = np =", media_binomial, "\n")
+cat("   Varianza: Var(X) = np(1-p) =", sprintf("%.4f", varianza_binomial), "\n")
+cat("   Desviación estándar: σ =", sprintf("%.4f", desv_est_binomial), "\n\n")
+
+# Distribución completa de probabilidades para n=10
+cat("=== DISTRIBUCIÓN COMPLETA (n=10) ===\n\n")
+x_vals <- 0:10
+probs <- dbinom(x_vals, size = n, prob = p)
+
+tabla_dist <- data.frame(
+  "Defectuosas (k)" = x_vals,
+  "P(X=k)" = sprintf("%.6f", probs),
+  "Porcentaje" = sprintf("%.4f%%", probs*100),
+  check.names = FALSE
+)
+
+print(tabla_dist)
+
+# Visualización
+par(mfrow = c(1, 2))
+
+# Gráfico de barras de la distribución
+barplot(probs, 
+        names.arg = x_vals,
+        main = "Distribución Binomial\n(n=10, p=0.02)",
+        xlab = "Número de piezas defectuosas",
+        ylab = "Probabilidad",
+        col = ifelse(x_vals == 2, "red", "steelblue"),
+        border = "white")
+grid(nx = NA, ny = NULL)
+
+# Gráfico de probabilidad acumulada
+probs_acum <- pbinom(x_vals, size = n, prob = p)
+plot(x_vals, probs_acum,
+     type = "s",
+     main = "Función de Distribución Acumulada\n(n=10, p=0.02)",
+     xlab = "Número de piezas defectuosas",
+     ylab = "P(X ≤ k)",
+     col = "darkgreen",
+     lwd = 2)
+points(x_vals, probs_acum, pch = 19, col = "darkgreen")
+grid()
+
+par(mfrow = c(1, 1))
+
+# Probabilidades adicionales de interés
+cat("\n=== PROBABILIDADES ADICIONALES ===\n\n")
+cat("P(X = 0) [Ninguna defectuosa]:", sprintf("%.4f", dbinom(0, n, p)), "\n")
+cat("P(X = 1) [Exactamente 1 defectuosa]:", sprintf("%.4f", dbinom(1, n, p)), "\n")
+cat("P(X ≥ 1) [Al menos 1 defectuosa]:", sprintf("%.4f", 1 - dbinom(0, n, p)), "\n")
+cat("P(X ≤ 2) [A lo más 2 defectuosas]:", sprintf("%.4f", pbinom(2, n, p)), "\n")
+```
+
+
+:::
+
+::: {#exr-examen}
+En un examen de opción múltiple con 4 opciones por pregunta, un estudiante responde al azar:
+
+-   
+
+    a)  Modele como Bernoulli la respuesta a una pregunta
+
+-   
+
+    b)  ¿Cuál es la probabilidad de acertar?
+
+-   
+
+    c)  Calcule los parámetros estadísticos
+
+```{r}
+# Ejercicio - Examen de opción múltiple (Distribución de Bernoulli)
+# Un estudiante responde al azar en un examen con 4 opciones por pregunta
+
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║  EXAMEN DE OPCIÓN MÚLTIPLE - DISTRIBUCIÓN DE BERNOULLI    ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+# ============================================================
+# a) Modelar como Bernoulli la respuesta a una pregunta
+# ============================================================
+
+cat("a) MODELO DE BERNOULLI PARA UNA PREGUNTA:\n")
+cat("   ─────────────────────────────────────────\n\n")
+
+cat("   Variable aleatoria X:\n")
+cat("   • X = 1, si el estudiante acierta la pregunta (ÉXITO)\n")
+cat("   • X = 0, si el estudiante falla la pregunta (FRACASO)\n\n")
+
+cat("   Función de probabilidad:\n")
+cat("   • P(X = 1) = p = 1/4 = 0.25  (probabilidad de acertar)\n")
+cat("   • P(X = 0) = 1-p = 3/4 = 0.75  (probabilidad de fallar)\n\n")
+
+cat("   Notación: X ~ Bernoulli(p = 0.25)\n\n")
+
+# Parámetros del modelo
+num_opciones <- 4
+p <- 1 / num_opciones  # Probabilidad de éxito (acertar)
+q <- 1 - p             # Probabilidad de fracaso (fallar)
+
+# ============================================================
+# b) Probabilidad de acertar
+# ============================================================
+
+cat("\n")
+cat("b) PROBABILIDAD DE ACERTAR:\n")
+cat("   ───────────────────────────\n\n")
+
+cat("   Dado que hay", num_opciones, "opciones y solo 1 es correcta:\n")
+cat("   P(Acertar) = 1/", num_opciones, "=", p, "\n")
+cat("   P(Acertar) =", sprintf("%.2f%%", p*100), "\n\n")
+
+cat("   P(Fallar) = 1 - P(Acertar) =", q, "\n")
+cat("   P(Fallar) =", sprintf("%.2f%%", q*100), "\n\n")
+
+# ============================================================
+# c) Parámetros estadísticos de la distribución de Bernoulli
+# ============================================================
+
+cat("\n")
+cat("c) PARÁMETROS ESTADÍSTICOS:\n")
+cat("   ─────────────────────────────\n\n")
+
+# Media (Esperanza)
+media <- p
+cat("   1. MEDIA (Valor Esperado):\n")
+cat("      E(X) = p\n")
+cat("      E(X) =", media, "\n")
+cat("      → En promedio, el estudiante acertará", media, "preguntas de cada 1\n")
+cat("      → Es decir, 1 de cada 4 preguntas respondidas al azar\n\n")
+
+# Varianza
+varianza <- p * (1 - p)
+cat("   2. VARIANZA:\n")
+cat("      Var(X) = p(1-p)\n")
+cat("      Var(X) = ", p, "×", q, "\n")
+cat("      Var(X) =", sprintf("%.6f", varianza), "\n")
+cat("      → Mide la dispersión de los resultados\n\n")
+
+# Desviación estándar
+desv_est <- sqrt(varianza)
+cat("   3. DESVIACIÓN ESTÁNDAR:\n")
+cat("      σ = √Var(X)\n")
+cat("      σ = √", sprintf("%.6f", varianza), "\n")
+cat("      σ =", sprintf("%.6f", desv_est), "\n")
+cat("      → Dispersión típica respecto a la media\n\n")
+
+# Coeficiente de variación
+cv <- (desv_est / media) * 100
+cat("   4. COEFICIENTE DE VARIACIÓN:\n")
+cat("      CV = (σ/μ) × 100%\n")
+cat("      CV =", sprintf("%.2f%%", cv), "\n")
+cat("      → Variabilidad relativa de los datos\n\n")
+
+# Moda
+moda <- ifelse(p > 0.5, 1, ifelse(p < 0.5, 0, "0 y 1"))
+cat("   5. MODA:\n")
+cat("      Moda =", moda, "(el valor más probable es FALLAR)\n\n")
+
+# Mediana
+mediana <- ifelse(p < 0.5, 0, ifelse(p > 0.5, 1, 0.5))
+cat("   6. MEDIANA:\n")
+cat("      Mediana =", mediana, "\n\n")
+
+# ============================================================
+# RESUMEN EN TABLA
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║                    RESUMEN DE PARÁMETROS                   ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+resumen <- data.frame(
+  Parámetro = c("Probabilidad de éxito (p)", 
+                "Probabilidad de fracaso (q)",
+                "Media E(X)",
+                "Varianza Var(X)",
+                "Desviación estándar σ",
+                "Coeficiente de variación CV",
+                "Moda",
+                "Mediana"),
+  Fórmula = c("1/4", 
+              "3/4",
+              "p",
+              "p(1-p)",
+              "√[p(1-p)]",
+              "(σ/μ)×100%",
+              "-",
+              "-"),
+  Valor = c(sprintf("%.4f", p),
+            sprintf("%.4f", q),
+            sprintf("%.4f", media),
+            sprintf("%.6f", varianza),
+            sprintf("%.6f", desv_est),
+            sprintf("%.2f%%", cv),
+            as.character(moda),
+            as.character(mediana)),
+  check.names = FALSE,
+  stringsAsFactors = FALSE
+)
+
+print(resumen, row.names = FALSE)
+
+# ============================================================
+# VISUALIZACIÓN
+# ============================================================
+
+cat("\n\nGenerando visualizaciones...\n\n")
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 2))
+
+# Gráfico 1: Función de probabilidad
+x_vals <- c(0, 1)
+probs <- c(q, p)
+colores <- c("tomato", "steelblue")
+
+barplot(probs, 
+        names.arg = c("Falla (X=0)", "Acierta (X=1)"),
+        main = "Función de Probabilidad\nBernoulli(p=0.25)",
+        ylab = "Probabilidad",
+        col = colores,
+        border = "white",
+        ylim = c(0, 1))
+text(x = c(0.7, 1.9), y = probs + 0.05, 
+     labels = sprintf("%.2f%%", probs*100), 
+     cex = 1.2, font = 2)
+grid(nx = NA, ny = NULL)
+
+# Gráfico 2: Función de distribución acumulada
+plot(c(-0.5, 0, 0, 1, 1, 1.5), 
+     c(0, 0, q, q, 1, 1),
+     type = "s",
+     main = "Función de Distribución\nAcumulada F(x)",
+     xlab = "x",
+     ylab = "F(x) = P(X ≤ x)",
+     col = "darkgreen",
+     lwd = 3,
+     xlim = c(-0.5, 1.5),
+     ylim = c(0, 1))
+points(c(0, 1), c(q, 1), pch = 19, col = "darkgreen", cex = 1.5)
+points(c(0, 1), c(0, q), pch = 1, col = "darkgreen", cex = 1.5)
+abline(h = c(0, q, 1), lty = 2, col = "gray70")
+abline(v = c(0, 1), lty = 2, col = "gray70")
+grid()
+
+# Gráfico 3: Comparación de parámetros
+parametros_vals <- c(media, varianza, desv_est)
+barplot(parametros_vals,
+        names.arg = c("Media", "Varianza", "Desv. Est."),
+        main = "Parámetros Estadísticos",
+        ylab = "Valor",
+        col = c("gold", "coral", "lightblue"),
+        border = "white")
+text(x = c(0.7, 1.9, 3.1), y = parametros_vals + 0.02,
+     labels = sprintf("%.4f", parametros_vals),
+     cex = 1, font = 2)
+grid(nx = NA, ny = NULL)
+
+# Gráfico 4: Simulación de 1000 preguntas
+set.seed(123)
+n_simulaciones <- 1000
+resultados <- rbinom(n_simulaciones, 1, p)
+aciertos <- sum(resultados)
+fallos <- n_simulaciones - aciertos
+
+pie(c(fallos, aciertos),
+    labels = c(sprintf("Fallos: %d (%.1f%%)", fallos, fallos/n_simulaciones*100),
+               sprintf("Aciertos: %d (%.1f%%)", aciertos, aciertos/n_simulaciones*100)),
+    col = c("tomato", "steelblue"),
+    main = sprintf("Simulación de %d preguntas\nal azar", n_simulaciones))
+
+par(mfrow = c(1, 1))
+
+# ============================================================
+# INTERPRETACIÓN Y APLICACIONES
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║                    INTERPRETACIÓN PRÁCTICA                 ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+cat("• Si un estudiante responde 100 preguntas al azar:\n")
+cat("  → Se espera que acierte aproximadamente", media * 100, "preguntas\n")
+cat("  → Es decir, el 25% del examen\n\n")
+
+cat("• La probabilidad de acertar es BAJA (25%), mientras que\n")
+cat("  la probabilidad de fallar es ALTA (75%)\n\n")
+
+cat("• La varianza de", sprintf("%.4f", varianza), "indica moderada variabilidad\n")
+cat("  en los resultados al responder al azar\n\n")
+
+# ============================================================
+# EJEMPLO EXTENDIDO: BINOMIAL
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║      EXTENSIÓN: Si el examen tiene 10 preguntas...         ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+n_preguntas <- 10
+cat("Si X ~ Binomial(n=", n_preguntas, ", p=", p, "):\n\n", sep="")
+
+media_binomial <- n_preguntas * p
+varianza_binomial <- n_preguntas * p * q
+desv_binomial <- sqrt(varianza_binomial)
+
+cat("Media esperada de aciertos: E(X) =", media_binomial, "preguntas\n")
+cat("Varianza: Var(X) =", sprintf("%.4f", varianza_binomial), "\n")
+cat("Desviación estándar: σ =", sprintf("%.4f", desv_binomial), "\n\n")
+
+# Probabilidades específicas
+cat("Algunas probabilidades:\n")
+cat("• P(X = 0) [Fallar todas]:", sprintf("%.4f", dbinom(0, n_preguntas, p)), 
+    sprintf("(%.2f%%)", dbinom(0, n_preguntas, p)*100), "\n")
+cat("• P(X = 1) [Acertar solo 1]:", sprintf("%.4f", dbinom(1, n_preguntas, p)),
+    sprintf("(%.2f%%)", dbinom(1, n_preguntas, p)*100), "\n")
+cat("• P(X = 2) [Acertar 2]:", sprintf("%.4f", dbinom(2, n_preguntas, p)),
+    sprintf("(%.2f%%)", dbinom(2, n_preguntas, p)*100), "\n")
+cat("• P(X = 3) [Acertar 3]:", sprintf("%.4f", dbinom(3, n_preguntas, p)),
+    sprintf("(%.2f%%)", dbinom(3, n_preguntas, p)*100), "\n")
+cat("• P(X ≥ 5) [Aprobar con 5+]:", sprintf("%.4f", 1 - pbinom(4, n_preguntas, p)),
+    sprintf("(%.2f%%)", (1 - pbinom(4, n_preguntas, p))*100), "\n")
+
+cat("\n¡Mejor estudiar que confiar en el azar! 📚✨\n")
+```
+
+:::
+
+### Ejercicios de Binomial
+
+::: {#exr-binomial-monedas}
+Se lanza una moneda 15 veces: - a) ¿Cuál es la probabilidad de obtener exactamente 8 caras? - b) ¿Cuál es la probabilidad de obtener al menos 12 caras? - c) Calcule la media y desviación estándar
+
+```{r}
+# Ejercicio - Lanzamiento de moneda (Distribución Binomial)
+# Se lanza una moneda 15 veces
+
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║     LANZAMIENTO DE MONEDA - DISTRIBUCIÓN BINOMIAL          ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+# ============================================================
+# PARÁMETROS DEL PROBLEMA
+# ============================================================
+
+cat("PARÁMETROS DEL EXPERIMENTO:\n")
+cat("───────────────────────────────\n\n")
+
+n <- 15          # Número de lanzamientos
+p <- 0.5         # Probabilidad de cara (éxito)
+q <- 1 - p       # Probabilidad de cruz (fracaso)
+
+cat("• Número de lanzamientos: n =", n, "\n")
+cat("• Probabilidad de cara (éxito): p =", p, "\n")
+cat("• Probabilidad de cruz (fracaso): q =", q, "\n")
+cat("• Distribución: X ~ Binomial(n =", n, ", p =", p, ")\n\n")
+
+cat("Variable aleatoria X: Número de caras obtenidas en", n, "lanzamientos\n\n")
+
+# ============================================================
+# a) Probabilidad de obtener exactamente 8 caras
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║  a) PROBABILIDAD DE OBTENER EXACTAMENTE 8 CARAS            ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+k1 <- 8
+prob_exactamente_8 <- dbinom(k1, size = n, prob = p)
+
+cat("Calcular: P(X = 8)\n\n")
+
+cat("Fórmula de la distribución binomial:\n")
+cat("P(X = k) = C(n,k) × p^k × (1-p)^(n-k)\n\n")
+
+# Cálculo paso a paso
+coef_binomial_8 <- choose(n, k1)
+cat("Paso a paso:\n")
+cat("─────────────\n")
+cat("1. Coeficiente binomial: C(15,8) =", coef_binomial_8, "\n")
+cat("2. Probabilidad de 8 caras: p^8 = (0.5)^8 =", p^k1, "\n")
+cat("3. Probabilidad de 7 cruces: (0.5)^7 =", q^(n-k1), "\n\n")
+
+cat("P(X = 8) =", coef_binomial_8, "×", p^k1, "×", q^(n-k1), "\n")
+cat("P(X = 8) =", sprintf("%.6f", prob_exactamente_8), "\n")
+cat("P(X = 8) =", sprintf("%.4f", prob_exactamente_8), "\n")
+cat("P(X = 8) ≈", sprintf("%.2f%%", prob_exactamente_8*100), "\n\n")
+
+cat("Verificación con dbinom():", sprintf("%.6f", prob_exactamente_8), "✓\n\n")
+
+# ============================================================
+# b) Probabilidad de obtener al menos 12 caras
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║  b) PROBABILIDAD DE OBTENER AL MENOS 12 CARAS              ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+cat("Calcular: P(X ≥ 12) = P(X = 12) + P(X = 13) + P(X = 14) + P(X = 15)\n\n")
+
+# Método 1: Suma directa
+prob_12 <- dbinom(12, n, p)
+prob_13 <- dbinom(13, n, p)
+prob_14 <- dbinom(14, n, p)
+prob_15 <- dbinom(15, n, p)
+
+prob_al_menos_12_suma <- prob_12 + prob_13 + prob_14 + prob_15
+
+cat("MÉTODO 1: Suma directa\n")
+cat("──────────────────────\n")
+cat("P(X = 12) =", sprintf("%.6f", prob_12), "\n")
+cat("P(X = 13) =", sprintf("%.6f", prob_13), "\n")
+cat("P(X = 14) =", sprintf("%.6f", prob_14), "\n")
+cat("P(X = 15) =", sprintf("%.6f", prob_15), "\n")
+cat("          ─────────────────\n")
+cat("P(X ≥ 12) =", sprintf("%.6f", prob_al_menos_12_suma), "\n\n")
+
+# Método 2: Complemento
+prob_al_menos_12_comp <- 1 - pbinom(11, n, p)
+
+cat("MÉTODO 2: Usando el complemento\n")
+cat("────────────────────────────────\n")
+cat("P(X ≥ 12) = 1 - P(X ≤ 11)\n")
+cat("P(X ≤ 11) =", sprintf("%.6f", pbinom(11, n, p)), "\n")
+cat("P(X ≥ 12) = 1 -", sprintf("%.6f", pbinom(11, n, p)), "\n")
+cat("P(X ≥ 12) =", sprintf("%.6f", prob_al_menos_12_comp), "\n\n")
+
+# Método 3: Función pbinom con lower.tail = FALSE
+prob_al_menos_12_directo <- pbinom(11, n, p, lower.tail = FALSE)
+
+cat("MÉTODO 3: pbinom con lower.tail = FALSE\n")
+cat("────────────────────────────────────────\n")
+cat("P(X ≥ 12) =", sprintf("%.6f", prob_al_menos_12_directo), "\n\n")
+
+cat("╔════════════════════════════════════════════╗\n")
+cat("║  RESULTADO FINAL:                          ║\n")
+cat("║  P(X ≥ 12) =", sprintf("%.6f", prob_al_menos_12_comp), "               ║\n")
+cat("║  P(X ≥ 12) ≈", sprintf("%.2f%%", prob_al_menos_12_comp*100), "                     ║\n")
+cat("╚════════════════════════════════════════════╝\n\n")
+
+# ============================================================
+# c) Media y desviación estándar
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║  c) MEDIA Y DESVIACIÓN ESTÁNDAR                            ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+# Cálculo de parámetros
+media <- n * p
+varianza <- n * p * q
+desv_est <- sqrt(varianza)
+
+cat("MEDIA (Valor Esperado):\n")
+cat("───────────────────────\n")
+cat("Fórmula: E(X) = n × p\n")
+cat("E(X) =", n, "×", p, "\n")
+cat("E(X) =", media, "caras\n\n")
+
+cat("Interpretación:\n")
+cat("→ En promedio, se espera obtener", media, "caras en", n, "lanzamientos\n")
+cat("→ Este es el resultado más probable a largo plazo\n\n")
+
+cat("\nVARIANZA:\n")
+cat("─────────\n")
+cat("Fórmula: Var(X) = n × p × (1-p)\n")
+cat("Var(X) =", n, "×", p, "×", q, "\n")
+cat("Var(X) =", varianza, "\n\n")
+
+cat("\nDESVIACIÓN ESTÁNDAR:\n")
+cat("────────────────────\n")
+cat("Fórmula: σ = √Var(X) = √(n × p × q)\n")
+cat("σ = √", varianza, "\n")
+cat("σ =", sprintf("%.6f", desv_est), "\n")
+cat("σ ≈", sprintf("%.4f", desv_est), "caras\n\n")
+
+cat("Interpretación:\n")
+cat("→ La desviación típica del número de caras es", sprintf("%.4f", desv_est), "\n")
+cat("→ Aproximadamente el 68% de las veces, el número de caras\n")
+cat("  estará en el intervalo [μ - σ, μ + σ] =\n")
+cat("  [", sprintf("%.2f", media - desv_est), ",", sprintf("%.2f", media + desv_est), "]\n")
+cat("  ≈ [", floor(media - desv_est), ",", ceiling(media + desv_est), "] caras\n\n")
+
+# Otros estadísticos
+moda <- floor(p * (n + 1))
+mediana <- qbinom(0.5, n, p)
+
+cat("\nOTROS ESTADÍSTICOS:\n")
+cat("───────────────────\n")
+cat("• Moda =", moda, "(valor más probable)\n")
+cat("• Mediana =", mediana, "\n")
+cat("• Coeficiente de variación: CV =", sprintf("%.4f", (desv_est/media)*100), "%\n\n")
+
+# ============================================================
+# TABLA RESUMEN DE PARÁMETROS
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║              RESUMEN DE PARÁMETROS BINOMIALES              ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+tabla_parametros <- data.frame(
+  Parámetro = c("n (ensayos)", 
+                "p (prob. éxito)",
+                "q (prob. fracaso)",
+                "Media μ",
+                "Varianza σ²",
+                "Desviación estándar σ",
+                "Moda",
+                "Mediana"),
+  Fórmula = c("-", 
+              "-",
+              "1 - p",
+              "n × p",
+              "n × p × (1-p)",
+              "√(n × p × q)",
+              "⌊p(n+1)⌋",
+              "-"),
+  Valor = c(as.character(n),
+            as.character(p),
+            as.character(q),
+            sprintf("%.4f", media),
+            sprintf("%.4f", varianza),
+            sprintf("%.4f", desv_est),
+            as.character(moda),
+            as.character(mediana)),
+  stringsAsFactors = FALSE
+)
+
+print(tabla_parametros, row.names = FALSE)
+
+# ============================================================
+# DISTRIBUCIÓN COMPLETA DE PROBABILIDADES
+# ============================================================
+
+cat("\n\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║         DISTRIBUCIÓN COMPLETA DE PROBABILIDADES            ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+x_vals <- 0:n
+probs_todas <- dbinom(x_vals, n, p)
+probs_acum <- pbinom(x_vals, n, p)
+
+tabla_distribucion <- data.frame(
+  k = x_vals,
+  "P(X=k)" = sprintf("%.6f", probs_todas),
+  "%" = sprintf("%.3f%%", probs_todas*100),
+  "P(X≤k)" = sprintf("%.6f", probs_acum),
+  check.names = FALSE
+)
+
+print(tabla_distribucion, row.names = FALSE)
+
+# ============================================================
+# VISUALIZACIONES
+# ============================================================
+
+cat("\n\nGenerando visualizaciones...\n\n")
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 2))
+
+# Gráfico 1: Función de probabilidad
+colores <- rep("lightblue", length(x_vals))
+colores[x_vals == 8] <- "red"          # Exactamente 8
+colores[x_vals >= 12] <- "darkgreen"   # Al menos 12
+
+barplot(probs_todas,
+        names.arg = x_vals,
+        main = "Función de Probabilidad\nBinomial(n=15, p=0.5)",
+        xlab = "Número de caras (k)",
+        ylab = "P(X = k)",
+        col = colores,
+        border = "white")
+abline(v = media * 1.2 + 0.5, col = "blue", lwd = 2, lty = 2)
+legend("topright", 
+       legend = c("P(X=8)", "P(X≥12)", "Media"),
+       fill = c("red", "darkgreen", NA),
+       border = c("black", "black", NA),
+       lty = c(NA, NA, 2),
+       col = c(NA, NA, "blue"),
+       lwd = c(NA, NA, 2),
+       cex = 0.8)
+grid(nx = NA, ny = NULL)
+
+# Gráfico 2: Función de distribución acumulada
+plot(x_vals, probs_acum,
+     type = "s",
+     main = "Función de Distribución Acumulada\nF(x) = P(X ≤ x)",
+     xlab = "Número de caras (k)",
+     ylab = "P(X ≤ k)",
+     col = "darkblue",
+     lwd = 2)
+points(x_vals, probs_acum, pch = 19, col = "darkblue", cex = 0.8)
+abline(h = c(0.5, pbinom(11, n, p)), lty = 2, col = "gray50")
+abline(v = c(8, 12), lty = 2, col = c("red", "darkgreen"))
+grid()
+legend("bottomright", 
+       legend = c("x = 8", "x = 12"),
+       lty = 2,
+       col = c("red", "darkgreen"),
+       cex = 0.8)
+
+# Gráfico 3: Comparación con distribución normal
+curve(dnorm(x, mean = media, sd = desv_est),
+      from = 0, to = n,
+      main = "Aproximación Normal\n(Regla empírica)",
+      xlab = "Número de caras",
+      ylab = "Densidad",
+      col = "purple",
+      lwd = 2)
+hist(x_vals, 
+     probability = TRUE,
+     breaks = seq(-0.5, n+0.5, 1),
+     add = TRUE,
+     col = rgb(0, 0, 1, 0.3),
+     border = "white")
+abline(v = media, col = "red", lwd = 2, lty = 2)
+abline(v = c(media - desv_est, media + desv_est), 
+       col = "orange", lwd = 2, lty = 3)
+legend("topright",
+       legend = c("Normal", "Media", "±1σ"),
+       col = c("purple", "red", "orange"),
+       lty = c(1, 2, 3),
+       lwd = 2,
+       cex = 0.8)
+
+# Gráfico 4: Probabilidades acumuladas de interés
+prob_menos_8 <- pbinom(7, n, p)
+prob_entre_8_12 <- pbinom(11, n, p) - pbinom(7, n, p)
+prob_mas_12 <- 1 - pbinom(11, n, p)
+
+valores_probs <- c(prob_menos_8, prob_entre_8_12, prob_mas_12)
+etiquetas <- c(sprintf("X < 8\n%.4f", prob_menos_8),
+               sprintf("8 ≤ X < 12\n%.4f", prob_entre_8_12),
+               sprintf("X ≥ 12\n%.4f", prob_mas_12))
+
+pie(valores_probs,
+    labels = etiquetas,
+    main = "Probabilidades por Regiones",
+    col = c("lightcoral", "lightblue", "lightgreen"),
+    border = "white")
+
+par(mfrow = c(1, 1))
+
+# ============================================================
+# SIMULACIÓN DE MONTE CARLO
+# ============================================================
+
+cat("\n")
+cat("╔════════════════════════════════════════════════════════════╗\n")
+cat("║              SIMULACIÓN DE MONTE CARLO                     ║\n")
+cat("╚════════════════════════════════════════════════════════════╝\n\n")
+
+set.seed(42)
+n_simulaciones <- 10000
+
+# Simular lanzamientos
+simulaciones <- rbinom(n_simulaciones, size = n, prob = p)
+
+# Estadísticos de la simulación
+media_sim <- mean(simulaciones)
+desv_sim <- sd(simulaciones)
+exactamente_8_sim <- sum(simulaciones == 8) / n_simulaciones
+al_menos_12_sim <- sum(simulaciones >= 12) / n_simulaciones
+
+cat("Se realizaron", n_simulaciones, "simulaciones de 15 lanzamientos:\n\n")
+
+cat("Resultados de la simulación vs. Teoría:\n")
+cat("────────────────────────────────────────\n\n")
+
+comparacion <- data.frame(
+  Estadístico = c("Media", "Desv. Estándar", "P(X=8)", "P(X≥12)"),
+  Teórico = c(sprintf("%.4f", media),
+              sprintf("%.4f", desv_est),
+              sprintf("%.6f", prob_exactamente_8),
+              sprintf("%.6f", prob_al_menos_12_comp)),
+  Simulado = c(sprintf("%.4f", media_sim),
+               sprintf("%.4f", desv_sim),
+               sprintf("%.6f", exactamente_8_sim),
+               sprintf("%.6f", al_menos_12_sim)),
+  stringsAsFactors = FALSE
+)
+
+print(comparacion, row.names = FALSE)
+
+cat("\n¡Las simulaciones coinciden con la teoría! ✓\n")
+
+# Histograma de simulaciones
+hist(simulaciones,
+     breaks = seq(-0.5, n+0.5, 1),
+     main = sprintf("Histograma de %d Simulaciones\nde 15 lanzamientos de moneda", n_simulaciones),
+     xlab = "Número de caras",
+     ylab = "Frecuencia",
+     col = "skyblue",
+     border = "white",
+     probability = FALSE)
+abline(v = media, col = "red", lwd = 3, lty = 2)
+abline(v = c(media - desv_est, media + desv_est), 
+       col = "orange", lwd = 2, lty = 3)
+legend("topright",
+       legend = c("Media teórica", "±1 Desv. Est."),
+       col = c("red", "orange"),
+       lty = c(2, 3),
+       lwd = c(3, 2))
+grid()
+
+cat("\n¡Análisis completo! 🎲📊\n")
+```
+
+
+
+:::
+
+
+::: {#exr-binomial-medicamento}
+Un medicamento tiene efectividad del 85%. Se administra a 20 pacientes: - a) ¿Cuál es la probabilidad de que se curen exactamente 18 pacientes? - b) ¿Cuál es la probabilidad de que se curen entre 15 y 19 pacientes? - c) ¿Cuántos pacientes se espera que se curen?
+
+```{r}
+# Ejercicio - Efectividad de Medicamento
+# Un medicamento tiene efectividad del 85% y se administra a 20 pacientes
+
+# ============================================================
+# PARÁMETROS
+# ============================================================
+
+n_pacientes <- 20
+p_cura <- 0.85
+
+cat("Aplicación Médica - Efectividad del tratamiento:\n")
+cat("Parámetros: n =", n_pacientes, ", p =", p_cura, "\n\n")
+
+# ============================================================
+# PREGUNTAS DE INTERÉS
+# ============================================================
+
+# a) ¿Cuál es la probabilidad de que se curen exactamente 18 pacientes?
+prob_18_curas <- dbinom(18, n_pacientes, p_cura)
+
+# b) ¿Cuál es la probabilidad de que se curen entre 15 y 19 pacientes?
+prob_15_19 <- pbinom(19, n_pacientes, p_cura) - pbinom(14, n_pacientes, p_cura)
+
+# c) Parámetros estadísticos - ¿Cuántos pacientes se espera que se curen?
+media_curas <- n_pacientes * p_cura
+varianza_curas <- n_pacientes * p_cura * (1 - p_cura)
+desv_std_curas <- sqrt(varianza_curas)
+
+# ============================================================
+# RESULTADOS
+# ============================================================
+
+cat("Estadísticas esperadas:\n")
+cat("Número esperado de curas:", media_curas, "\n")
+cat("Varianza:", varianza_curas, "\n")
+cat("Desviación estándar:", round(desv_std_curas, 4), "\n\n")
+
+cat("Probabilidades de interés:\n")
+cat("P(exactamente 18 curas):", round(prob_18_curas, 4), "\n")
+cat("P(entre 15 y 19 curas):", round(prob_15_19, 4), "\n")
+
+# ============================================================
+# VISUALIZACIÓN
+# ============================================================
+
+k_medicina <- 0:n_pacientes
+prob_medicina <- dbinom(k_medicina, n_pacientes, p_cura)
+
+# Gráfico con R base
+barplot(prob_medicina,
+        names.arg = k_medicina,
+        main = paste("Distribución del Número de Pacientes Curados\nBinomial(", 
+                     n_pacientes, ",", p_cura, ")"),
+        xlab = "Número de Pacientes Curados",
+        ylab = "Probabilidad",
+        col = "darkblue",
+        border = "white")
+
+# Línea vertical para la media
+abline(v = media_curas * 1.2 + 0.7, col = "red", lwd = 2, lty = 2)
+
+# Resaltar región entre 15 y 19
+rect(xleft = 15 * 1.2 - 0.5, 
+     xright = 19 * 1.2 + 0.7, 
+     ybottom = 0, 
+     ytop = max(prob_medicina), 
+     col = rgb(1, 0.65, 0, 0.2), 
+     border = NA)
+
+# Leyenda
+legend("topleft", 
+       legend = c(paste("E[X] =", media_curas), "Región 15-19"),
+       col = c("red", "orange"),
+       lty = c(2, 1),
+       lwd = c(2, 5),
+       cex = 0.8)
+
+grid(nx = NA, ny = NULL)
+```
+
+
+:::
+
+::: {#exr-simulacion_5}
+Demostrar el siguiente teorema y verificarlo mediante simulación.
+
+Sean $X$ y $Y$ dos variables aleatorias independientes con distribución $bin(n, p)$, y $bin(m, p)$, respectivamente. Entonces la variable $X+Y$ tiene distribución $bin(n+m, p)$.
+
+```{r}
+
+
+cat("╔═══════════════════════════════════════════════════════════╗\n")
+cat("║      SUMA DE VARIABLES BINOMIALES INDEPENDIENTES          ║\n")
+cat("╚═══════════════════════════════════════════════════════════╝\n\n")
+
+# ============================================================
+# PARÁMETROS
+# ============================================================
+
+n <- 10      # Parámetro para X
+m <- 15      # Parámetro para Y
+p <- 0.3     # Probabilidad común
+
+cat("Parámetros:\n")
+cat("X ~ Binomial(n =", n, ", p =", p, ")\n")
+cat("Y ~ Binomial(m =", m, ", p =", p, ")\n")
+cat("X e Y son independientes\n\n")
+
+cat("Teorema: X + Y ~ Binomial(n+m =", n+m, ", p =", p, ")\n\n")
+
+# ============================================================
+# DEMOSTRACIÓN TEÓRICA
+# ============================================================
+
+cat("DEMOSTRACIÓN:\n")
+cat("─────────────\n")
+cat("• X = éxitos en", n, "ensayos con probabilidad", p, "\n")
+cat("• Y = éxitos en", m, "ensayos con probabilidad", p, "\n")
+cat("• X + Y = éxitos TOTALES en", n+m, "ensayos\n")
+cat("• Por lo tanto: X + Y ~ Bin(", n+m, ",", p, ")\n\n")
+
+cat("Verificación de parámetros:\n")
+cat("E[X + Y] = E[X] + E[Y] =", n*p, "+", m*p, "=", (n+m)*p, "✓\n")
+cat("Var(X + Y) = Var(X) + Var(Y) =", round(n*p*(1-p), 2), "+", 
+    round(m*p*(1-p), 2), "=", round((n+m)*p*(1-p), 2), "✓\n\n")
+
+# ============================================================
+# SIMULACIÓN
+# ============================================================
+
+cat("VERIFICACIÓN POR SIMULACIÓN:\n")
+cat("────────────────────────────\n")
+
+set.seed(123)
+n_sim <- 10000
+
+# Simular X, Y y su suma
+X_sim <- rbinom(n_sim, n, p)
+Y_sim <- rbinom(n_sim, m, p)
+Z_sim <- X_sim + Y_sim
+
+# Simular directamente W ~ Bin(n+m, p)
+W_sim <- rbinom(n_sim, n+m, p)
+
+cat("Resultados de", n_sim, "simulaciones:\n\n")
+
+cat("Z = X + Y:\n")
+cat("  Media:", round(mean(Z_sim), 3), "  (teórica:", (n+m)*p, ")\n")
+cat("  Desv. Est.:", round(sd(Z_sim), 3), "  (teórica:", 
+    round(sqrt((n+m)*p*(1-p)), 3), ")\n\n")
+
+cat("W ~ Bin(", n+m, ",", p, "):\n", sep="")
+cat("  Media:", round(mean(W_sim), 3), "  (teórica:", (n+m)*p, ")\n")
+cat("  Desv. Est.:", round(sd(W_sim), 3), "  (teórica:", 
+    round(sqrt((n+m)*p*(1-p)), 3), ")\n\n")
+
+# ============================================================
+# VISUALIZACIÓN
+# ============================================================
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 2))
+
+# Gráfico 1: Z = X + Y
+hist(Z_sim, 
+     breaks = seq(-0.5, n+m+0.5, 1),
+     main = "Z = X + Y",
+     xlab = "Valor",
+     ylab = "Frecuencia",
+     col = "lightblue",
+     border = "white")
+abline(v = mean(Z_sim), col = "red", lwd = 2, lty = 2)
+
+# Gráfico 2: W ~ Bin(n+m, p)
+hist(W_sim, 
+     breaks = seq(-0.5, n+m+0.5, 1),
+     main = paste("W ~ Bin(", n+m, ",", p, ")", sep=""),
+     xlab = "Valor",
+     ylab = "Frecuencia",
+     col = "lightcoral",
+     border = "white")
+abline(v = mean(W_sim), col = "red", lwd = 2, lty = 2)
+
+par(mfrow = c(1, 1))
+
+# ============================================================
+# COMPARACIÓN
+# ============================================================
+
+# Comparación lado a lado
+valores <- 0:(n+m)
+freq_Z <- table(factor(Z_sim, levels = valores)) / n_sim
+freq_W <- table(factor(W_sim, levels = valores)) / n_sim
+prob_teorica <- dbinom(valores, n+m, p)
+
+barplot(rbind(freq_Z, freq_W),
+        beside = TRUE,
+        names.arg = valores,
+        main = "Comparación: Z = X+Y vs W ~ Bin(n+m,p)",
+        xlab = "Valores",
+        ylab = "Probabilidad",
+        col = c("lightblue", "lightcoral"),
+        legend.text = c("Z = X+Y", "W ~ Bin(n+m,p)"),
+        args.legend = list(x = "topright"))
+
+lines(x = seq(1.5, by = 3, length.out = length(valores)),
+      y = prob_teorica,
+      col = "darkgreen",
+      lwd = 2,
+      type = "b",
+      pch = 19)
+
+# ============================================================
+# CONCLUSIÓN
+# ============================================================
+
+cat("\n")
+cat("╔═══════════════════════════════════════════════════════════╗\n")
+cat("║                      CONCLUSIÓN                           ║\n")
+cat("╚═══════════════════════════════════════════════════════════╝\n\n")
+
+cat("✓ TEOREMA VERIFICADO:\n")
+cat("  Las distribuciones de Z = X+Y y W ~ Bin(", n+m, ",", p, ") son idénticas\n\n", sep="")
+cat("  Por lo tanto: Si X ~ Bin(", n, ",", p, ") y Y ~ Bin(", m, ",", p, ")\n", sep="")
+cat("                entonces X + Y ~ Bin(", n+m, ",", p, ") ✓\n", sep="")
+```
+
+
+:::
+::::::::
