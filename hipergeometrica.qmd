@@ -1,0 +1,105 @@
+---
+title: "Distribución Hipergeométrica"
+lang: es
+format: html
+---
+
+
+```{=html}
+<style>
+main.content {
+text-align: justify}
+</style>
+```
+
+```{r}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(kableExtra)
+library(gridExtra)
+```
+
+
+#Distribucion hipergeometrica.
+Esta distribucion de probabilidad surge en el contexto de la toma de una muestra de un conjunto de objetos de dos tipos. 
+
+::: {#def-hipergeometrica}
+##Definicion
+La distribución hipergeómetrica se utiliza para determinar la probabilidad de un cierto número de "éxitos" en una serie de extraciones realizadas sin remplazo de una población fija.
+
+La función de masa de probabilidad está dada por:
+
+$$ f(x) = \frac{\binom{K}{x} \binom{N-K}{n-x}}{\binom{N}{n}} \quad \text{para } x = 0, 1, 2, \ldots, n $$ 
+###**Parámetros**
+
+-   $N$: tamaño de la población
+-   $K$: número de objetos del tipo 1.
+-   $N-K$: número de objetos del tipo 2.
+-   $n$: tamaño de la muestra
+
+###Explicación de la formúla
+
+El término $\binom{K}{x}$ establece las diferentes formas en que $x$ objetos pueden escogerse de la colección de $K$ objetos del tipo 1, mientras 1 que el término $\binom{N-K}{n-x}$ corresponde a las diferentes formas de escoger $n-x$ onjetos de los $N-K$ objetos del tipo 2.
+
+###**Parámetros estadísticos**
+
+a)  Esperanza: $$E(X)= \frac{nK}{N}$$
+
+b)  Varianza: $$\text{Var}(X) = n \cdot \frac{K}{N} \cdot \left(1 - \frac{K}{N}\right) \cdot \frac{N - n}{N - 1}$$
+:::
+
+##Contexto
+
+Supongamos que tenemos **N** objetos dentro de una caja, de los cuales **K** son de un primer tipo y **NK** son de un segundo tipo. Los objetos del primer tipo pueden corresponder a articulos en buen estado y los del segundo tipo a articulos en mal estado o bien a personas con una cierta caracteristica y a aquellas que no poseen dicha caracteristica.
+
+Se define por tres parametros: tamaño de la poblacion, conteo de eventos y tamaño de la muestra. Para la distribucion hipergeometrica, cada ensayo cambia la probabilidad de cada ensayo subsiguiente por que no hay reemplazo.
+
+Se utiliza con poblaciones que sean tan pequeñas que le resultado de un ensayo tiene un gran efecto en la probabilidad de que el proximo resultado sea un evento o un no evento.
+
+##Problema
+
+Una baraja de 52 cartas tiene 4 reyes, se toman 5 cartas al azar sin cambios.
+a) ¿Cual es la probabilidad de obtener exactamente 1 rey?
+b) ¿Cual es la probabilidad de obtener al menos 2 reyes?
+c) Simular al menos 10000 repartos y comparar con valores
+
+ 
+```{r}
+#|label: problema-cartas
+#|wwarning: false
+
+N_cartas <- 52
+K_rey <- 4
+n_repartos <- 5
+
+# a) Probabilidad de 1 rey
+prob_1_rey <- dhyper(1, m=K_rey, n=N_cartas-K_rey, k=n_repartos)
+cat(" a) Probabilidad de exactamente 1 as:", round(prob_1_rey,4), "\n")
+
+# b) Probabilidad de al menos 2 ases
+x_vals_cartas <- 0:min(K_rey,n_repartos)
+probs_cartas <- dhyper(x_vals_cartas, m=K_rey, n=N_cartas-K_rey, k=n_repartos)
+prob_mayor2_rey <- sum(probs_cartas[3:length(probs_cartas)])  # indices 3 en adelante = 2 o más
+cat("Probabilidad de al menos 2 reyes:", round(prob_mayor2_rey,4), "\n")
+
+# c) Simulación de repartos
+set.seed(456)
+sim_cartas <- rhyper(10000, m=K_rey, n=N_cartas-K_rey, k=n_repartos)
+hist(sim_cartas, breaks=(0:(n_repartos+1))-0.5, probability=TRUE,
+     col="darkgreen", main="Simulación repartos de 5 cartas", xlab="Número de reyes", ylab="Probabilidad")
+points(x_vals_cartas, probs_cartas, col="blue", pch=16)
+legend("topright", legend=c("Simulación","Distribución teórica"),
+       col=c("darkgreen","blue"), pch=c(15,16))
+```
+
+
+
+
+ 
+ 
+
+
+
+
